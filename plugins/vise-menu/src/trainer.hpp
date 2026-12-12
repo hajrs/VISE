@@ -443,6 +443,9 @@ struct LiveDiagnosticsSnapshot {
     uint32_t crossing_hash = 0u;    // Live PATH::GET_STREET_NAME_AT_COORD crossing hash
     bool on_road = false;           // Live PATH::IS_POINT_ON_ROAD
     float road_speed_limit_mph = -1.0f; // Live PATH::_GET_ROAD_NODE_SPEED_LIMIT (MPH, < 0 unavailable)
+    int64_t wallet_cash = -1;       // Live VISE::_ADD_CASH(wallet, 0) balance (< 0 unavailable)
+    int64_t bank_cash = -1;         // Live VISE::_ADD_CASH(bank, 0) balance (< 0 unavailable)
+    int64_t stash_cash = -1;        // Live VISE::_ADD_CASH(stash, 0) balance (< 0 unavailable)
 };
 
 // Clean-room GTA VI 1.0.2.1 trainer engine.
@@ -697,6 +700,9 @@ private:
         bool noclip = false;
         float noclip_speed = 35.0f;
         int cash_bucket = 0; // 0 = Wallet (0x96F2DE61), 1 = Bank (0x545AA73A), 2 = Stash (0xA1768710)
+        int cash_transfer_from = 1; // Transfer Money source bucket (same indices as cash_bucket)
+        int cash_transfer_to = 0;   // Transfer Money destination bucket
+        int64_t cash_transfer_amount = 0; // Typed Transfer Money amount (0 = not set)
     };
 
     struct WantedState {
