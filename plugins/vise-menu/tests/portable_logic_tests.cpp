@@ -12,6 +12,7 @@
 #include "ped_catalog_data.hpp"
 #include "perf_profiler.hpp"
 #include "plugin_menu_registry.hpp"
+#include "relationship_logic.hpp"
 #include "saved_locations.hpp"
 #include "scenario_catalog.hpp"
 #include "scarlett_runtime.hpp"
@@ -2892,6 +2893,75 @@ void test_perf_profiler_rolling_stats() {
     CHECK(std::fabs(snap2.total().max_ms - 0.5) < 1e-6);
 }
 
+void test_relationship_logic() {
+    using namespace vise_menu::relationship;
+
+    // Value clamping and step snapping
+    static_assert(clamp_value(-5) == 0 && clamp_value(150) == 100 && clamp_value(42) == 42);
+    static_assert(snap_to_step(0) == 0 && snap_to_step(2) == 0 && snap_to_step(3) == 5);
+    static_assert(snap_to_step(97) == 95 && snap_to_step(98) == 100 && snap_to_step(1000) == 100);
+    CHECK(snap_to_step(-40) == 0);
+    CHECK(snap_to_step(52) == 50);
+
+    // Values read back from the game (f32)
+    CHECK(value_from_game(62.4f) == 62);
+    CHECK(value_from_game(62.5f) == 63);
+    CHECK(value_from_game(-3.0f) == 0);
+    CHECK(value_from_game(250.0f) == 100);
+    CHECK(value_from_game(std::numeric_limits<float>::quiet_NaN()) == 0);
+    CHECK(value_from_game(std::numeric_limits<float>::infinity()) == 0);
+    CHECK(value_from_game(-std::numeric_limits<float>::infinity()) == 0);
+
+    // Choice index <-> value round trip
+    CHECK(kChoiceCount == 21);
+    const auto labels = value_choice_labels();
+    CHECK(labels.size() == 21u);
+    CHECK(labels.front() == "0" && labels[10] == "50" && labels.back() == "100");
+    for (int i = 0; i < kChoiceCount; ++i) {
+        CHECK(choice_index_for_value(value_for_choice_index(i)) == i);
+    }
+    CHECK(value_for_choice_index(-1) == 0);
+    CHECK(value_for_choice_index(99) == 100);
+    CHECK(choice_index_for_value(kDefaultTarget) == 10);
+    CHECK(choice_index_for_value(73) == 15);
+
+    // Apply plan: widen bounds, set clamped value, clear bounds
+    {
+        constexpr ApplyPlan plan = build_apply_plan(70);
+        static_assert(plan[0].op == ApplyOp::SetLowerBound && plan[0].arg == kMinValue);
+        static_assert(plan[1].op == ApplyOp::SetUpperBound && plan[1].arg == kMaxValue);
+        static_assert(plan[2].op == ApplyOp::SetValue && plan[2].arg == 70);
+        static_assert(plan[3].op == ApplyOp::ClearLowerBound);
+        static_assert(plan[4].op == ApplyOp::ClearUpperBound);
+        CHECK(build_apply_plan(-20)[2].arg == 0);
+        CHECK(build_apply_plan(400)[2].arg == 100);
+        const ApplyPlan p = build_apply_plan(35);
+        int set_index = -1;
+        int last_widen = -1;
+        int first_clear = static_cast<int>(p.size());
+        for (int i = 0; i < static_cast<int>(p.size()); ++i) {
+            const ApplyOp op = p[static_cast<std::size_t>(i)].op;
+            if (op == ApplyOp::SetValue) set_index = i;
+            if (op == ApplyOp::SetLowerBound || op == ApplyOp::SetUpperBound) last_widen = i;
+            if ((op == ApplyOp::ClearLowerBound || op == ApplyOp::ClearUpperBound) && i < first_clear) first_clear = i;
+        }
+        CHECK(last_widen < set_index && set_index < first_clear);
+    }
+
+    // Summary text
+    {
+        Snapshot s{};
+        CHECK(format_summary(s) == "?");
+        s.valid = true;
+        s.value = 62;
+        s.tier = 3u;
+        CHECK(format_summary(s) == "62 | Tier 3");
+        s.locked = true;
+        s.value = 140;
+        CHECK(format_summary(s) == "100 | Tier 3 | Locked");
+    }
+}
+
 int main() {
     test_float_step_decimals();
     test_input_nav();
@@ -2926,6 +2996,7 @@ int main() {
     test_community_locale_packs();
     test_freecam_photo_math();
     test_perf_profiler_rolling_stats();
+    test_relationship_logic();
 
     if (g_failures != 0) {
         std::fprintf(stderr, "vise_menu_portable_tests: %d failure(s)\n", g_failures);
