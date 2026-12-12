@@ -1,6 +1,7 @@
 #pragma once
 
 #include "anim_player.hpp"
+#include "criminal_profile.hpp"
 #include "explosion_catalog.hpp"
 #include "fast_run_hooks.hpp"
 #include "freecam_photo.hpp"
@@ -699,6 +700,27 @@ private:
         int cash_bucket = 0; // 0 = Wallet (0x96F2DE61), 1 = Bank (0x545AA73A), 2 = Stash (0xA1768710)
     };
 
+    // Self > Criminal Profile (story temperament). Menu picks plus the script thread's last read.
+    struct CriminalProfileState {
+        int character = 0;   // criminal_profile::kCharacterChoices index (0 = current protagonist)
+        int target_tier = 0; // criminal_profile::Tier index
+        bool lock = false;
+        uint32_t lock_key = 0u;
+        float lock_value = 0.0f;
+        int32_t lock_condition = 0;
+        bool have_read = false; // last read below is valid
+        uint32_t key = 0u;
+        float value = 0.0f;
+        int32_t level = 0;
+        int32_t condition = 0;
+        bool verify_pending = false; // check the delta landed on the next refresh
+        uint32_t verify_key = 0u;
+        float verify_before = 0.0f;
+        float verify_target = 0.0f;
+        double refresh_timer = 0.0;
+        double lock_timer = 0.0;
+    };
+
     struct WantedState {
         bool never_wanted = false;
         bool crimes_no_stars = false;
@@ -1161,6 +1183,10 @@ private:
     ClearAreaResult clear_area_entities(ClearAreaMode mode, float radius, bool silent = false);
     void apply_world_tick(double dt);
     void apply_wanted_tick(vise::NativeHandle ped);
+    void apply_criminal_profile_tick(vise::NativeHandle ped, double dt);
+    [[nodiscard]] uint32_t resolve_criminal_profile_key(vise::NativeHandle ped, int character) const noexcept;
+    [[nodiscard]] bool read_criminal_profile(uint32_t key, float& value, int32_t& level, int32_t& condition) const noexcept;
+    void run_criminal_profile_plan(uint32_t key, float current_value, const criminal_profile::ApplyPlan& plan);
     [[nodiscard]] bool apply_paint_preset(vise::NativeHandle vehicle, const scarlett::VehiclePaintPreset& preset);
     void apply_vehicle_tick(vise::NativeHandle ped, double dt);
     void apply_weapon_tick(vise::NativeHandle ped, double dt);
@@ -1250,6 +1276,7 @@ private:
     MenuPage build_main_page();
     MenuPage build_self_page();
     MenuPage build_protagonist_page();
+    MenuPage build_criminal_profile_page();
     MenuPage build_bodyguards_page();
     MenuPage build_bodyguard_spawn_hub_page();
     MenuPage build_bodyguard_spawn_quick_picks_page();
@@ -1377,6 +1404,7 @@ private:
     mutable std::mutex state_mutex_;
     SelfState self_{};
     WantedState wanted_{};
+    CriminalProfileState criminal_{};
     VehicleState vehicle_{};
     WeaponState weapon_{};
     TeleportState teleport_{};
