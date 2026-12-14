@@ -20,6 +20,18 @@ First-party, clean-room MIT trainer plugin for **GTA VI (1.0.2.1)** built strict
 | `W A S D` / `Space` / `Ctrl` / `Shift` / `Alt` | Noclip or Freecam flight (works even while menu is open) |
 | `I J K L` / `Q E` / `R` | Freecam pitch/yaw look, roll tilt, and level horizon |
 | `E` (in vehicle) | Horn Boost when enabled |
+| `Ctrl+K` (menu open) | Bind the highlighted row to a key (see Row Key Bindings) |
+
+## Row Key Bindings
+
+Any action or toggle row can run from a key or a `Ctrl` / `Alt` / `Shift` chord while the menu is closed. Bindings are **empty and off by default**.
+
+- **Bind:** highlight the row and press `Ctrl+K`, then press the key or chord. `Esc` cancels; `Delete` removes the row's binding. The prompt closes once the key is released, so the key never also moves or presses anything in the menu. One key per row; binding the row again replaces its key. Rows on the pages for one spawned object or one nearby NPC cannot be bound: those pages are numbered by position in a list that changes, so a key would later act on a different object or NPC.
+- **Turn on and manage:** **Settings → Key Bindings** has the master switch (default Off) and lists every binding. `Enter` on a binding cycles **Always / On foot only / In a vehicle only**; the secondary button (`F7`, `X` / `Square`) removes it. **Remove All Key Bindings** asks for a second press.
+- **What a key does:** exactly what `Enter` does on that row: toggles flip, actions run, sliders apply their current value, choices step to the next option. Rows that open something (submenus, text prompts, search) cannot be bound.
+- **When it fires:** once per press, never on auto-repeat. Extra `Ctrl` / `Shift` are tolerated and the most specific binding wins: a bare `F9` binding still fires while sprinting with `Shift`, and `Ctrl+F9` wins over `F9` while `Ctrl` is held. `Alt` must match: nothing bound without `Alt` fires while `Alt` is held. It never fires while the menu, a search, a text prompt or a key capture is open, while the game window is not focused, or before the script thread is live. The game still receives the key as well.
+- **Refused keys:** `Alt+F4` (Windows closes the game on it), the menu key (`F4` / `Insert`, or the one chosen in Settings) without `Alt` (with `Alt` it binds with a warning), any key used by a Quick Hotkey (they fire on the bare key), and a chord already bound to another row. `Esc`, `Enter` and `Delete` cannot be bound. Plain letters, digits, `Space`, `Tab`, mouse buttons and `F2` (vise-mnk) are allowed with a warning.
+- **Stored** in `vise-menu-settings.json` under `"row_key_bindings"` (at most 64), with the key written as text (`"Ctrl+F9"`). Rows are found by a stable id made from the page id and the untranslated label (`"self/god_mode"`), so a binding survives a language change. A binding whose row is gone is kept and shown as `N/A`.
 
 ## Menu Tree
 

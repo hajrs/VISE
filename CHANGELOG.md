@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Row key bindings (`plugins/vise-menu`, #219):** bind a key or a `Ctrl` / `Alt` / `Shift` chord to any action or toggle row (highlight it and press `Ctrl+K`), optionally only on foot or only in a vehicle. Empty and off by default (**Settings → Key Bindings**); a bound key runs its row once per press and never while the menu, a search or a text prompt is open or the game is unfocused. Rows get stable untranslated ids, so bindings survive a language change; `Alt+F4`, menu-key, Quick Hotkey and duplicate chords are refused, and rows on the per-object and per-NPC pages (addressed by list position) cannot be bound. Stored in `vise-menu-settings.json`. Covered by `vise.offline.menu_portable_unit` and `vise.offline.menu_ui_unit`.
+
 ### Fixed
 
 - **Empty cash balances.** `VISE::_ADD_CASH` returns 0 when reading or taking from an empty bucket, so the transfer menu can read a wallet at $0.
