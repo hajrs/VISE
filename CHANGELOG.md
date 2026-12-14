@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - **Empty cash balances.** `VISE::_ADD_CASH` returns 0 when reading or taking from an empty bucket, so the transfer menu can read a wallet at $0.
+- **Hazard Lights lit only the right indicator (`plugins/vise-menu`).** The toggle now also sets each side with `SET_VEHICLE_INDICATOR_LIGHTS` and holds both indicator light groups (`0xE91D4563`, `0xF9C8D7FC`) on with `_SET_LIGHTS_STATE`, re-applied at most twice a second while you stay in that vehicle. Switching off or turning the hazards on in another vehicle turns both sides off and hands the groups back, keeping only a Turn Signal or indicator light-group row you set in that same vehicle; unloading the menu hands everything back. **Release All Light Overrides** now also switches Hazard Lights off. Whether both sides blink (rather than stay lit) is not yet confirmed in game on `1.0.2.1`.
 
 ---
 
